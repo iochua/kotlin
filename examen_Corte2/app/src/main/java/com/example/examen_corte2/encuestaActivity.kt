@@ -9,8 +9,28 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import com.example.examen_corte2.models.Encuesta
+import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.createSupabaseClient
+import io.github.jan.supabase.postgrest.Postgrest
+import io.github.jan.supabase.postgrest.postgrest
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 class encuestaActivity : AppCompatActivity() {
+    private lateinit var btnAlta: Button
+
+    private val supabaseClient: SupabaseClient by lazy {
+        createSupabaseClient(
+            supabaseUrl = "https://rwoxndihpjemerihgyfr.supabase.co",
+            supabaseKey = "sb_publishable_8UjV_pdGwWiF-FR2dJUY9g_uuHEGuI_"
+        ) {
+            install(Postgrest)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -44,7 +64,7 @@ class encuestaActivity : AppCompatActivity() {
         val btnP5R2 = findViewById<RadioButton>(R.id.btnP5R2)
         val btnP5R3 = findViewById<RadioButton>(R.id.btnP5R3)
 
-        val btnAlta = findViewById<Button>(R.id.btnAlta)
+        btnAlta = findViewById<Button>(R.id.btnAlta)
 
         btnAlta.setOnClickListener {
             val resP1 = when {
@@ -91,24 +111,42 @@ class encuestaActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
 
-            val admin = AdminSQLiteOpenHelper(this, "administracion", null, 1)
-            val bd = admin.writableDatabase
+            val fechaActual = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
 
-            val registro = ContentValues().apply {
-                put("primera", resP1)
-                put("segunda", resP2)
-                put("tercera", resP3)
-                put("cuarta", resP4)
-                put("quinta", resP5)
-            }
+            val nuevaEncuesta = Encuesta(
+                frecuencia = resP1,
+                calidad_audio = resP2,
+                atencion = resP3,
+                higiene = resP4,
+                sala = resP5,
+                fecha = fechaActual
+            )
 
-            val resultado = bd.insert("respuestas", null, registro)
-            bd.close()
+            addEncuesta(nuevaEncuesta)
 
-            if (resultado != -1L) {
-                Toast.makeText(this, "Encuesta registrada con éxito", Toast.LENGTH_SHORT).show()
-            } else {
-                Toast.makeText(this, "Error al registrar la encuesta", Toast.LENGTH_SHORT).show()
+        }
+    }
+    private fun addEncuesta(nuevaEncuesta: Encuesta) {
+        btnAlta.isEnabled = false
+
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                supabaseClient.postgrest["encuesta"]
+                    .insert(nuevaEncuesta)
+
+                runOnUiThread {
+                    Toast.makeText(this@encuestaActivity, "Encuesta guardada con éxito", Toast.LENGTH_SHORT).show()
+                    finish()
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+                runOnUiThread {
+                    Toast.makeText(this@encuestaActivity, "Error: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+                }
+            } finally {
+                runOnUiThread {
+                    btnAlta.isEnabled = true
+                }
             }
         }
     }

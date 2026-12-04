@@ -1,5 +1,10 @@
+val supabase_version = "2.5.2"
+val ktor_version = "2.3.12"
+
 plugins {
     alias(libs.plugins.android.application)
+    id("org.jetbrains.kotlin.plugin.serialization") version "1.9.24"
+
 }
 
 android {
@@ -21,7 +26,8 @@ android {
     buildTypes {
         release {
             optimization {
-                enable = false
+                enable = true
+                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
         }
     }
@@ -40,4 +46,18 @@ dependencies {
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
+
+    // Plataforma BOM para mantener versiones consistentes
+    implementation(platform("io.github.jan-tennert.supabase:bom:$supabase_version"))
+
+    // Módulos de Supabase-KT
+    implementation("io.github.jan-tennert.supabase:postgrest-kt")
+
+    // Cliente HTTP (obligatorio)
+    implementation("io.ktor:ktor-client-android:$ktor_version")
+    implementation("io.ktor:ktor-client-content-negotiation:$ktor_version")
+    implementation("io.ktor:ktor-serialization-kotlinx-json:$ktor_version")
+
+    // Coroutines (para usar suspend functions)
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
 }
